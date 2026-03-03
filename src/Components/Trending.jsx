@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import Cards from "./Templates/Cards";
 import Loading from "./Loading";
 import InfiniteScroll from "react-infinite-scroll-component";
+
 const Trending = () => {
   const navigate = useNavigate();
   const [category, setcategory] = useState("all");
@@ -15,43 +16,51 @@ const Trending = () => {
   const [trending, settrending] = useState([]);
   const [page, setpage] = useState(1);
   const [hasMore, sethasMore] = useState(true);
-  document.title ="Shuflix | Trending"
+  const [loading, setloading] = useState(true);
+  document.title = "Shuflix | Trending";
+
   const GetTrending = async () => {
     try {
       const { data } = await axios.get(
-        `/trending/${category}/${duration}?page=${page}`,
+        `/trending/${category}/${duration}?page=${page}`
       );
-
       if (data.results.length > 0) {
         settrending((prevState) => [...prevState, ...data.results]);
-        setpage(page + 1);
+        setpage((prev) => prev + 1);
       } else {
         sethasMore(false);
       }
     } catch (error) {
       console.log("Error: ", error);
+    } finally {
+      setloading(false);
     }
   };
 
   const refreshHandler = async () => {
-    if (trending.length === 0) {
-      GetTrending();
-    } else {
-      setpage(1);
-      settrending([]);
-      GetTrending();
-    }
+    setloading(true);
+    setpage(1);
+    settrending([]);
+    sethasMore(true);
   };
 
   useEffect(() => {
     refreshHandler();
   }, [category, duration]);
 
-  return trending.length > 0 ? (
-    <div id="scrollableDiv"
-  className="w-screen h-screen overflow-auto">
+  // After refresh resets state, trigger GetTrending when page resets to 1
+  useEffect(() => {
+    if (page === 1 && trending.length === 0) {
+      GetTrending();
+    }
+  }, [page, trending.length]);
+
+  return loading ? (
+    <Loading />
+  ) : trending.length > 0 ? (
+    <div id="scrollableDiv" className="w-screen h-screen overflow-auto">
       <div className="px-[5%] w-full flex items-center justify-between">
-        <h1 className=" text-2xl font-semibold text-zinc-400">
+        <h1 className="text-2xl font-semibold text-zinc-400">
           <i
             onClick={() => navigate(-1)}
             className="hover:text-[#6556CD] ri-arrow-left-line"
@@ -75,16 +84,18 @@ const Trending = () => {
       </div>
       <InfiniteScroll
         dataLength={trending.length}
-  next={GetTrending}
-  hasMore={hasMore}
-  loader={<h1 className="text-white text-center">Loading...</h1>}
-  scrollableTarget="scrollableDiv"
+        next={GetTrending}
+        hasMore={hasMore}
+        loader={<h1 className="text-white text-center">Loading...</h1>}
+        scrollableTarget="scrollableDiv"
       >
         <Cards data={trending} title={category} />
       </InfiniteScroll>
     </div>
   ) : (
-    <Loading />
+    <div className="w-screen h-screen flex justify-center items-center bg-[#1F1E24]">
+      <h1 className="text-zinc-400 text-2xl">No trending content available.</h1>
+    </div>
   );
 };
 

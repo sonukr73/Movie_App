@@ -13,6 +13,7 @@ const Home = () => {
   const [wallpaper, setwallpaper] = useState(null);
   const [trending, settrending] = useState(null);
   const [category, setcategory] = useState("all");
+  const [loading, setloading] = useState(true);
 
   const GetHeaderWallpaper = async () => {
     try {
@@ -31,15 +32,20 @@ const Home = () => {
       settrending(data.results);
     } catch (error) {
       console.log("Error: ", error);
+    } finally {
+      setloading(false);
     }
   };
 
   useEffect(() => {
+    setloading(true);
     !wallpaper && GetHeaderWallpaper();
     GetTrending();
   }, [category]);
 
-  return wallpaper && trending ? (
+  return loading ? (
+    <Loading />
+  ) : wallpaper && trending ? (
     <>
       <Sidenav />
       <div className="w-[80%] h-full overflow-auto overflow-x-auto">
@@ -59,7 +65,10 @@ const Home = () => {
       </div>
     </>
   ) : (
-   <Loading />
+    <div className="w-screen h-screen flex flex-col justify-center items-center bg-[#1F1E24]">
+      <h1 className="text-zinc-400 text-2xl">Unable to load content.</h1>
+      <p className="text-zinc-600 text-sm mt-2">Please check your internet connection and try again.</p>
+    </div>
   );
 };
 
